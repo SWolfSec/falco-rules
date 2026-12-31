@@ -1,6 +1,6 @@
-# Falco rules for recent Linux threats
+# Falco rules
 
-Generic Falco rules for runtime sensors. Rules tested in a VM with Falco running but not within a live production environment. The VMs use to test include edge cases but do not mimic a live environment. Rules will typically be purposefully broad, test evasion cases within your own environment. 
+Generic Falco rules for runtime sensors. Rules are tested in a VM with Falco running, not in a live production environment. The tests include edge cases but do not mimic a live environment. Rules are typically broad on purpose. Tune them and test evasion cases in your own environment.
 
 | Threat | Detects |
 |---|---|
@@ -8,7 +8,7 @@ Generic Falco rules for runtime sensors. Rules tested in a VM with Falco running
 
 Each folder has:
 
-- `rule.yaml`: the falco rule
-- `NOTES.md`: Intended rule target, suggestions on tuning (must tailor to your environment and use case), and test results from a temp VM.
+- `rule.yaml`: the Falco rules
+- `NOTES.md`: what the rules target, tuning suggestions (tailor these to your environment and use case), and test results from a temporary VM
 
 To use one, copy its `rule.yaml` into `/etc/falco/rules.d/`.
