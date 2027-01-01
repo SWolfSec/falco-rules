@@ -1,5 +1,7 @@
 # Falco Rules
 
+[![Validate Falco rules](https://github.com/SWolfSec/falco-rules/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/SWolfSec/falco-rules/actions/workflows/validate.yml)
+
 Custom Falco rules for detecting Linux privilege escalation and container escape activity.
 
 Each threat directory includes the rules, references, tuning guidance, known limitations, and test results.
