@@ -2,7 +2,10 @@ name: Validate Falco rules
 
 on:
   push:
+    branches: ["**"]
+    paths: ["threats/*/rule.yaml"]
   pull_request:
+    paths: ["threats/*/rule.yaml"]
   workflow_dispatch:
 
 permissions:
