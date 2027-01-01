@@ -1,0 +1,34 @@
+name: Validate Falco rules
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    # Keep private repository runner usage opt-in.
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate each file and the combined ruleset
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s failglob
+          falco=(docker run --rm --network none -v "$PWD/threats:/rules:ro"
+                 falcosecurity/falco:0.45.2 /usr/bin/falco)
+          combined=()
+          for file in threats/*/rule.yaml; do
+            path="/rules/${file#threats/}"
+            "${falco[@]}" --validate "$path"
+            combined+=(--validate "$path")
+          done
+          "${falco[@]}" "${combined[@]}"
