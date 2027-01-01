@@ -1,0 +1,123 @@
+# Each of these files names a program that the kernel runs on the host as root.
+# Matched by the end of the path, because procfs and sysfs can be mounted anywhere.
+# The real files always exist, and a newly created one is just a file with the same name.
+- macro: kernel_helper_file
+  condition: >
+    ((fd.name endswith /core_pattern
+    or fd.name endswith /kernel/modprobe
+    or fd.name endswith /kernel/hotplug
+    or fd.name endswith /kernel/poweroff_cmd
+    or fd.name endswith /uevent_helper)
+    and not evt.is_open_create=true)
+
+# creat() always opens for writing, but evt.is_open_write doesn't cover it.
+- macro: opened_for_writing
+  condition: >
+    ((evt.type in (open, openat, openat2, open_by_handle_at) and evt.is_open_write=true)
+    or evt.type=creat)
+
+# Both lists are empty on purpose. Add images that are supposed to change these files
+# from your own rules file:
+#   - list: known_kernel_helper_images
+#     items: [registry.example.com/core-dump-agent]
+#     override:
+#       items: append
+- list: known_kernel_helper_images
+  items: []
+
+- list: known_binfmt_images
+  items: []
+
+- rule: Container Opened Kernel Helper For Writing
+  desc: >
+    A container opened core_pattern, or a file like it, for writing. The kernel runs
+    the program named there on the host as root. Changing it can give the container
+    root on the host.
+  condition: >
+    opened_for_writing
+    and evt.rawres >= 0
+    and container.id != host
+    and kernel_helper_file
+    and not container.image.repository in (known_kernel_helper_images)
+  output: >
+    Container opened kernel helper for writing |
+    file=%fd.name user=%user.name user_uid=%user.uid exe=%proc.exepath
+    command=%proc.cmdline parent=%proc.pname container=%container.id
+    image=%container.image.repository
+  priority: CRITICAL
+  tags: [container, filesystem, mitre_privilege_escalation, T1611]
+
+- rule: Container Denied Write To Kernel Helper
+  desc: >
+    A container tried to open one of these files for writing and was refused.
+    Containers that run systemd or sysctl at startup can do this too.
+  condition: >
+    opened_for_writing
+    and evt.rawres < 0
+    and evt.res != ENOENT
+    and container.id != host
+    and kernel_helper_file
+    and not container.image.repository in (known_kernel_helper_images)
+  output: >
+    Container denied write to kernel helper |
+    file=%fd.name result=%evt.res user=%user.name user_uid=%user.uid
+    exe=%proc.exepath command=%proc.cmdline parent=%proc.pname
+    container=%container.id image=%container.image.repository
+  priority: WARNING
+  tags: [container, filesystem, mitre_privilege_escalation, T1611]
+
+- rule: Container Opened Binfmt Register For Writing
+  desc: >
+    A container opened binfmt_misc/register for writing. It can make the host use an
+    interpreter the container chose. Multi-arch image builds do this on purpose.
+  condition: >
+    opened_for_writing
+    and evt.rawres >= 0
+    and container.id != host
+    and fd.name endswith /binfmt_misc/register
+    and not evt.is_open_create=true
+    and not container.image.repository in (known_binfmt_images)
+  output: >
+    Container opened binfmt register for writing |
+    file=%fd.name user=%user.name user_uid=%user.uid exe=%proc.exepath
+    command=%proc.cmdline parent=%proc.pname container=%container.id
+    image=%container.image.repository
+  priority: WARNING
+  tags: [container, filesystem, mitre_privilege_escalation, T1611]
+
+- rule: Container Aliased Kernel Helper
+  desc: >
+    A container made a symlink to one of these files or to /proc/sys/kernel, or
+    mounted it somewhere else. Falco reports the path a program asks for, and an
+    alias hides the real one.
+  condition: >
+    container.id != host
+    and evt.rawres >= 0
+    and ((evt.type in (symlink, symlinkat)
+        and (evt.arg.target endswith /core_pattern
+          or evt.arg.target = core_pattern
+          or evt.arg.target endswith kernel/modprobe
+          or evt.arg.target endswith kernel/hotplug
+          or evt.arg.target endswith kernel/poweroff_cmd
+          or evt.arg.target endswith uevent_helper
+          or evt.arg.target endswith binfmt_misc/register
+          or evt.arg.target endswith /proc/sys/kernel
+          or evt.arg.target endswith /proc/sys/kernel/))
+      or (evt.type=mount
+        and (evt.arg.dev endswith /core_pattern
+          or evt.arg.dev = core_pattern
+          or evt.arg.dev endswith kernel/modprobe
+          or evt.arg.dev endswith kernel/hotplug
+          or evt.arg.dev endswith kernel/poweroff_cmd
+          or evt.arg.dev endswith uevent_helper
+          or evt.arg.dev endswith binfmt_misc/register
+          or evt.arg.dev endswith /proc/sys/kernel
+          or evt.arg.dev endswith /proc/sys/kernel/)))
+    and not container.image.repository in (known_kernel_helper_images)
+  output: >
+    Container aliased kernel helper |
+    call=%evt.type args=%evt.args user=%user.name user_uid=%user.uid
+    exe=%proc.exepath command=%proc.cmdline parent=%proc.pname
+    container=%container.id image=%container.image.repository
+  priority: WARNING
+  tags: [container, filesystem, mitre_privilege_escalation, mitre_defense_evasion, T1611]

@@ -5,6 +5,7 @@ Generic Falco rules for runtime sensors. Rules are tested in a VM with Falco run
 | Threat | Detects |
 |---|---|
 | [CVE-2026-145930, Dirty Wrap](threats/CVE-2026-145930/NOTES.md) | Unexpected kernel TLS use, setuid programs read with `splice` |
+| [Container escape through core_pattern](threats/container-escape-core-pattern/NOTES.md) | Containers opening, linking to or mounting files that make the kernel run a program on the host |
 
 Each folder has:
 
