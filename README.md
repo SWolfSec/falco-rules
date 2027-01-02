@@ -10,7 +10,8 @@ Each threat directory includes the rules, references, tuning guidance, known lim
 
 | Threat | Detection | MITRE ATT&CK |
 |---|---|---|
-| [CVE-2026-145930, Dirty Wrap](threats/CVE-2026-145930/NOTES.md) | Unexpected kernel TLS attachment attempts and splice reads of common setuid programs | [T1068](https://attack.mitre.org/techniques/T1068/) |
+| [CVE-2026-145930, Dirty Wrap](threats/CVE-2026-145930/NOTES.md) | Unexpected installation of kernel TLS keys and splice reads of common setuid programs | [T1068](https://attack.mitre.org/techniques/T1068/) |
+| [CVE-2026-146388 and netfilter access](threats/CVE-2026-146388/NOTES.md) | Containers and non-root users opening netfilter sockets or attaching to TUN interfaces, and service accounts creating user namespaces | [T1068](https://attack.mitre.org/techniques/T1068/) |
 | [Container escape through core_pattern](threats/container-escape-core-pattern/NOTES.md) | Containers opening kernel helper files for writing, linking to them, or mounting them elsewhere | [T1611](https://attack.mitre.org/techniques/T1611/) |
 
 ## Usage

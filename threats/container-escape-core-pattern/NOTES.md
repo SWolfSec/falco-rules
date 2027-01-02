@@ -21,6 +21,22 @@ covered too.
 
 The official Falco rules cover `release_agent`, a similar escape. Use both.
 
+## Evidence
+
+Each grade is for the attack step a rule watches. **Required** means the attack can't work
+without the step. **Common** means known attacks use it, and others may not. **Supporting**
+means it adds context and proves little alone. A grade isn't a claim that the rule sees
+every case. Scope says what each rule watches.
+
+| Rule | Grade | Why |
+|---|---|---|
+| Container Opened Kernel Helper For Writing | Required | the escape works by changing one of these settings, and the [kernel documentation](https://docs.kernel.org/admin-guide/sysctl/kernel.html) says a `core_pattern` that starts with a pipe runs a program |
+| Container Opened Binfmt Register For Writing | Required | a `binfmt_misc` handler is added by writing to this file |
+| Container Aliased Kernel Helper | Supporting | a way to reach the same files by another path |
+| Container Denied Write To Kernel Helper | Supporting | a failed attempt, which some normal images may also make |
+
+The grades apply to these techniques only. Other container escapes exist.
+
 ## Scope
 
 Detects containers opening these files by path through the `open` family of system calls
@@ -76,6 +92,32 @@ or write back the value that was already there.
 
 `hotplug` and `uevent_helper` were tested by name with stand-in files. The trusted image
 test covers the opened and denied rules only.
+
+### Common software
+
+Used normally on 2027-01-01 in the same kind of VM, with nothing trusted. This is one
+short run, not a production false positive rate.
+
+| Software | Result |
+|---|---|
+| Docker 29.1.3, two ordinary containers | quiet |
+| Rootless Podman 4.9.3, two ordinary containers | quiet |
+| k3s 1.37.4, one node with CoreDNS | quiet |
+
+Core dump collectors and multi-arch build images were not part of this run.
+
+### Performance
+
+Measured on 2027-01-01 in the same kind of VM with 2 CPUs, against Falco's default rules.
+Each number is the middle of three runs. Real servers will differ.
+
+| Work | Extra Falco CPU | Events dropped |
+|---|---|---|
+| 300,000 files opened for writing on the host, as fast as possible | 0.62 microseconds per open | none |
+| Same, in a container | 0.85 microseconds per open | none |
+| 10 containers, package installs, file hashing | 0.02 seconds or less for each | none |
+
+These rules don't make Falco collect any more system calls than its default rules do.
 
 ## Prevention
 
